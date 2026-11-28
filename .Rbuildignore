@@ -18,3 +18,4 @@
 ^docs-dev$
 ^\.hz-
 ^data-raw$
+^\.fx1-tmp$
