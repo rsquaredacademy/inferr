@@ -1,5 +1,6 @@
 # inferr (development version)
 
+- The README has a new quick example on `wholesale_customers`, with real output.
 - Examples, README and vignette use business data: `wholesale_customers` (UCI, CC BY 4.0) and the simulated `campaign_responses`. The old datasets are still exported.
 
 ## Bug Fixes
