@@ -96,6 +96,52 @@ Log grocery spending varies significantly more among hotel, restaurant and cafe 
 
 Levene's test compares the standard deviation (spread) within each group; variance is its square. Its F statistic compares how far values sit from their group mean.
 
+### ANOVA
+
+The test compares logarithms because spending is right-skewed.
+
+Does typical grocery spending differ by region?
+
+```{r anova}
+# Does typical (log-scale) grocery spending differ by region? Use logs because spending is right-skewed.
+ifr_oneway_anova(w, log_grocery, region)
+```
+
+Typical grocery spending is about 6,021 in Porto, 4,549 in other regions and 4,264 in Lisbon, with no statistically significant regional difference.
+
+### Chi Square Test of Independence
+
+Is customer channel associated with region?
+
+```{r chi1}
+# Is customer channel associated with region?
+ifr_chisq_assoc_test(wholesale_customers, channel, region)
+```
+
+The retail share is 40.4% in Porto, 33.2% in other regions and 23.4% in Lisbon, with no statistically significant association between channel and region.
+
+### Cochran's Q Test
+
+Did the three campaigns get the same response rate?
+
+```{r cochran}
+# Did the three campaigns get the same response rate?
+ifr_cochran_qtest(campaign_responses, promo_1, promo_2, promo_3)
+```
+
+Response rates range from 38% to 41%, with no statistically significant difference among campaigns.
+
+### McNemar Test
+
+Did the promotion change the proportion of customers who bought?
+
+```{r mc1}
+# Did the promotion change the proportion of customers who bought?
+ifr_mcnemar_test(campaign_responses, bought_before, bought_after)
+```
+
+The purchase rate rose from 28% to 53%, a statistically significant increase.
+
 ## Learn more
 
 - [Documentation site](https://inferr.rsquaredacademy.com)
