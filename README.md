@@ -3,72 +3,36 @@
 
 # inferr
 
-> Tools for Statistical Inference
-
 <!-- badges: start -->
 
-[![CRAN_Status_Badge](https://www.r-pkg.org/badges/version/inferr)](https://cran.r-project.org/package=inferr)
+[![CRAN
+status](https://www.r-pkg.org/badges/version/inferr)](https://CRAN.R-project.org/package=inferr)
 [![R-CMD-check](https://github.com/rsquaredacademy/inferr/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/rsquaredacademy/inferr/actions/workflows/R-CMD-check.yaml)
-[![Coverage
-status](https://app.codecov.io/gh/rsquaredacademy/inferr/branch/master/graph/badge.svg)](https://app.codecov.io/github/rsquaredacademy/inferr?branch=master)
+[![Codecov test
+coverage](https://codecov.io/gh/rsquaredacademy/inferr/branch/develop/graph/badge.svg)](https://app.codecov.io/gh/rsquaredacademy/inferr?branch=develop)
 <!-- badges: end -->
 
-## Overview
-
-**inferr** extends the tests in **stats** with more input options and
-structured results.
-
-It includes the following tests:
-
-- One Sample t Test
-- Paired Sample t Test
-- Independent Sample t Test
-- One Sample Proportion Test
-- Two Sample Proportion Test
-- One Sample Variance Test
-- Two Sample Variance Test
-- Binomial Test
-- ANOVA
-- Chi Square Goodness of Fit Test
-- Chi Square Independence Test
-- Levene’s Test
-- Cochran’s Q Test
-- McNemar Test
-- Runs Test for Randomness
+inferr helps analysts run common statistical tests on business data,
+with more input options and structured results.
 
 ## Installation
 
-Install the released version from CRAN.
-
 ``` r
-# install inferr from CRAN
+# Release version from CRAN
 install.packages("inferr")
+
+# Development version from GitHub
+# install.packages("pak")
+pak::pak("rsquaredacademy/inferr")
 ```
 
-Install the development version from GitHub.
+## Quick example
 
-``` r
-# the development version from github
-# install.packages("devtools")
-devtools::install_github("rsquaredacademy/inferr")
-```
+The examples use `wholesale_customers`, a real data set from the UCI
+Machine Learning Repository (CC BY 4.0; see `?wholesale_customers`).
 
-## Articles
-
-- [Introduction to
-  inferr](https://inferr.rsquaredacademy.com/articles/intro.html)
-
-## Usage
-
-The examples use `wholesale_customers` (UCI, CC BY 4.0) and simulated
-campaign data for an online store.
-
-Here, typical spending means the geometric mean: average the logarithms,
-then convert back to spending.
-
-#### One Sample t Test
-
-Load inferr to use the tests and example data.
+Spending is right-skewed: a few customers spend much more than most. The
+tests use logarithms to reduce this skew.
 
 Prepare log grocery spending for the examples.
 
@@ -76,14 +40,77 @@ Prepare log grocery spending for the examples.
 w <- transform(wholesale_customers, log_grocery = log(grocery))
 ```
 
-The test uses logarithms because a few customers spend much more than
-most.
+Here, typical spending means the geometric mean: average the logarithms,
+then convert back to spending.
+
+### Compare two group averages
+
+Do retail customers spend more on groceries than hotel, restaurant and
+cafe customers?
+
+``` r
+# Do the two customer channels differ in typical log grocery spending?
+ifr_ts_ind_ttest(w, channel, log_grocery)
+#>                                     Group Statistics                                     
+#> ----------------------------------------------------------------------------------------
+#>         Group            Obs     Mean     Std. Err.    Std. Dev.    [95% Conf. Interval] 
+#> ----------------------------------------------------------------------------------------
+#> hotel_restaurant_cafe    298    7.933       0.054        0.932       7.826517   8.038952  
+#>        retail            142    9.508       0.050        0.598       9.408977   9.607351  
+#> ----------------------------------------------------------------------------------------
+#>       combined           440    8.441       0.053        1.116       8.33659    8.54575   
+#> ----------------------------------------------------------------------------------------
+#>         diff             440    -1.575      0.086        0.839       -1.74355   -1.40731  
+#> ----------------------------------------------------------------------------------------
+#> 
+#>                               Independent Samples Test                                
+#>                               ------------------------                                
+#> 
+#>               Ho: mean(hotel_restaurant_cafe) - mean(retail) = diff = 0               
+#>                                     Ha: diff ~= 0                                     
+#> 
+#> -------------------------------------------------------------------------------------
+#>       Variable              Method        Variances      DF      t Value     P > |t|  
+#> -------------------------------------------------------------------------------------
+#>      log_grocery            Pooled          Equal       438      -18.4174    < 0.0001 
+#>      log_grocery         Satterthwaite     Unequal     401.13    -21.3789    < 0.0001 
+#> -------------------------------------------------------------------------------------
+#> 
+#>                        Test for Equality of Variances                        
+#> ----------------------------------------------------------------------------
+#>       Variable            Method     Num DF    Den DF    F Value     P > F   
+#> ----------------------------------------------------------------------------
+#>      log_grocery         Folded F     297       141      2.4286     < 0.0001 
+#> ----------------------------------------------------------------------------
+```
+
+Typical retail grocery spending is about 4.8 times that of hotel,
+restaurant and cafe customers. Both mean tests find a significant
+difference.
+
+The test reports the number of customers (Obs), each group’s mean
+(average) and standard deviation (spread). It also gives a standard
+error and a 95% confidence interval, a range of plausible values. The
+standard error shows how much the mean would vary between samples.
+
+The t statistic compares the difference between the group means with its
+standard error. DF is the degrees of freedom, which the test uses to
+find the p-value.
+
+Pooled assumes equal spreads; Satterthwaite allows them to differ.
+
+Folded F tests whether the two spreads are equal; Sig is the p-value.
+
+A p-value is the chance of a result this extreme if there were no real
+difference. Values below 0.05 usually count as statistically
+significant.
+
+### Compare an average with a target
 
 Is typical grocery spending different from 4,000?
 
 ``` r
 # Is typical grocery spend (the geometric mean) different from 4,000?
-# Test on the log scale because spending is right-skewed.
 ifr_os_t_test(log(wholesale_customers$grocery), mu = log(4000))
 #>                               One-Sample Statistics                               
 #> ---------------------------------------------------------------------------------
@@ -107,7 +134,42 @@ ifr_os_t_test(log(wholesale_customers$grocery), mu = log(4000))
 Typical grocery spending is about 4,634, significantly above the 4,000
 target.
 
-#### ANOVA
+### Check the spread between groups
+
+Does grocery spending spread differ between retail and hotel, restaurant
+and cafe customers?
+
+``` r
+# Do the two customer channels have equal variance in log grocery spending?
+ifr_levene_test(w, log_grocery, group_var = channel)
+#>                   Summary Statistics                    
+#>        Levels            Frequency    Mean    Std. Dev  
+#> -------------------------------------------------------
+#> hotel_restaurant_cafe       298       7.93      0.93    
+#>        retail               142       9.51       0.6    
+#> -------------------------------------------------------
+#>         Total               440       8.44      1.12    
+#> -------------------------------------------------------
+#> 
+#>                              Test Statistics                               
+#> --------------------------------------------------------------------------
+#> Statistic                            Num DF    Den DF          F    Pr > F 
+#> --------------------------------------------------------------------------
+#> Brown and Forsythe                        1       438    12.2545     5e-04 
+#> Levene                                    1       438    12.0327     6e-04 
+#> Brown and Forsythe (Trimmed Mean)         1       438    12.2628     5e-04 
+#> --------------------------------------------------------------------------
+```
+
+Log grocery spending varies significantly more among hotel, restaurant
+and cafe customers than retail customers (standard deviations 0.93 and
+0.60).
+
+Levene’s test compares the standard deviation (spread) within each
+group; variance is its square. Its F statistic compares how far values
+sit from their group mean.
+
+### ANOVA
 
 The test compares logarithms because spending is right-skewed.
 
@@ -139,11 +201,11 @@ ifr_oneway_anova(w, log_grocery, region)
 #> Root MSE      = 1.1148    Adj R-squared = 0.0025
 ```
 
-Typical grocery spending is about 6,021 in Porto, 4,551 in other regions
+Typical grocery spending is about 6,021 in Porto, 4,549 in other regions
 and 4,264 in Lisbon, with no statistically significant regional
 difference.
 
-#### Chi Square Test of Independence
+### Chi Square Test of Independence
 
 Is customer channel associated with region?
 
@@ -166,40 +228,7 @@ The retail share is 40.4% in Porto, 33.2% in other regions and 23.4% in
 Lisbon, with no statistically significant association between channel
 and region.
 
-#### Levene’s Test
-
-The test compares log spending because spending is right-skewed.
-
-Does grocery spending spread differ between retail and hotel, restaurant
-and cafe customers?
-
-``` r
-# Do retail and hotel/restaurant/cafe customers have equal variance in log grocery spending?
-ifr_levene_test(w, log_grocery, group_var = channel)
-#>                   Summary Statistics                    
-#>        Levels            Frequency    Mean    Std. Dev  
-#> -------------------------------------------------------
-#> hotel_restaurant_cafe       298       7.93      0.93    
-#>        retail               142       9.51       0.6    
-#> -------------------------------------------------------
-#>         Total               440       8.44      1.12    
-#> -------------------------------------------------------
-#> 
-#>                              Test Statistics                               
-#> --------------------------------------------------------------------------
-#> Statistic                            Num DF    Den DF          F    Pr > F 
-#> --------------------------------------------------------------------------
-#> Brown and Forsythe                        1       438    12.2545     5e-04 
-#> Levene                                    1       438    12.0327     6e-04 
-#> Brown and Forsythe (Trimmed Mean)         1       438    12.2628     5e-04 
-#> --------------------------------------------------------------------------
-```
-
-Log grocery spending varies significantly more among hotel, restaurant
-and cafe customers than retail customers (standard deviations 0.93 and
-0.60).
-
-#### Cochran’s Q Test
+### Cochran’s Q Test
 
 Did the three campaigns get the same response rate?
 
@@ -218,7 +247,7 @@ ifr_cochran_qtest(campaign_responses, promo_1, promo_2, promo_3)
 Response rates range from 38% to 41%, with no statistically significant
 difference among campaigns.
 
-#### McNemar Test
+### McNemar Test
 
 Did the promotion change the proportion of customers who bought?
 
@@ -263,19 +292,32 @@ ifr_mcnemar_test(campaign_responses, bought_before, bought_after)
 The purchase rate rose from 28% to 53%, a statistically significant
 increase.
 
-## Getting Help
+## Learn more
 
-For a bug, file a minimal example that reproduces it using
-[reprex](https://reprex.tidyverse.org/index.html) on GitHub.
+- [Documentation site](https://inferr.rsquaredacademy.com)
+- Vignettes:
+  - [Introduction to
+    inferr](https://inferr.rsquaredacademy.com/articles/intro.html)
+- [NEWS](https://inferr.rsquaredacademy.com/news/index.html)
 
-For questions, use Stack Overflow with the `r` tag.
+## Getting help and contributing
 
-## Code of Conduct
+**Help:** open an
+[issue](https://github.com/rsquaredacademy/inferr/issues) with a minimal
+reproducible example, built with
+[reprex](https://reprex.tidyverse.org/).
 
-The inferr project follows a [Contributor Code of
-Conduct](https://inferr.rsquaredacademy.com/CODE_OF_CONDUCT.html).
+**Contributing:** read the [contributing
+guide](https://github.com/rsquaredacademy/inferr/blob/develop/.github/CONTRIBUTING.md).
 
-By contributing, you agree to its terms.
+**Code of Conduct:** Please note that the inferr project is released
+with a [Contributor Code of
+Conduct](https://inferr.rsquaredacademy.com/CODE_OF_CONDUCT.html). By
+contributing to this project, you agree to abide by its terms.
+
+**Citation:** run `citation("inferr")`. The [authors
+page](https://inferr.rsquaredacademy.com/authors.html) lists the package
+authors.
 
 <div data-rsa-signup="" data-site="inferr.rsquaredacademy.com"
 data-privacy-url="https://www.rsquaredacademy.com/privacy-policy.html">
