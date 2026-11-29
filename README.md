@@ -85,8 +85,8 @@ ifr_ts_ind_ttest(w, channel, log_grocery)
 ```
 
 Typical retail grocery spending is about 4.8 times that of hotel,
-restaurant and cafe customers, with both mean tests finding a
-significant difference.
+restaurant and cafe customers. Both mean tests find a significant
+difference.
 
 The test reports the number of customers (Obs), each group’s mean
 (average) and standard deviation (spread). It also gives a standard
@@ -98,6 +98,8 @@ standard error. DF is the degrees of freedom, which the test uses to
 find the p-value.
 
 Pooled assumes equal spreads; Satterthwaite allows them to differ.
+
+Folded F tests whether the two spreads are equal; Sig is the p-value.
 
 A p-value is the chance of a result this extreme if there were no real
 difference. Values below 0.05 usually count as statistically
