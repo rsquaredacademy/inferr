@@ -8,14 +8,17 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
+Load inferr to use the tests and example data.
+
 ```{r, echo=FALSE, message=FALSE}
 library(inferr)
 ```
 
-Inferential statistics allows us to make generalizations about populations using data drawn from the population.
-We use it when it is impractical or impossible to collect data about the whole population under study and instead,
-we have a sample that represents the population under study and using inferential statistical techniques, we make
-generalizations about the population from the sample. **inferr** builds upon the solid set of statistical tests provided in the **stats** package by including additional data types as inputs, expanding and restructuring the test results.
+Inferential statistics uses a sample to learn about a larger population.
+
+For example, a sample of customers can help a store understand its customers.
+
+**inferr** extends tests in the **stats** package with more input options and structured results.
 
 The **inferr** package:
 
@@ -23,7 +26,9 @@ The **inferr** package:
 - provides additional and flexible options
 - provides more detailed and structured test results
 
-As of version 0.1, **inferr** includes a select set of parametric and non-parametric statistical tests which are listed below:
+Parametric tests make assumptions about the shape of the data; non-parametric tests generally make fewer such assumptions.
+
+**inferr** includes the following tests:
 
 - One Sample t Test
 - Paired Sample t Test
@@ -41,10 +46,13 @@ As of version 0.1, **inferr** includes a select set of parametric and non-parame
 - McNemar Test
 - Runs Test for Randomness
 
-The examples use `wholesale_customers`, a real data set from the UCI Machine
-Learning Repository, and `campaign_responses`, a simulated data set for a
-fictional online store. Annual spending is heavily right-skewed, so the tests
-that compare means, variances or regions use `log()` of the spending columns.
+The examples use `wholesale_customers`, a real data set from the UCI Machine Learning Repository.
+
+They also use `campaign_responses`, a simulated data set for a fictional online store.
+
+Spending is right-skewed: a few customers spend much more than most. The spending tests use logarithms to reduce this skew.
+
+Prepare the logarithms of customer spending for the examples.
 
 ```{r data}
 w <- transform(
@@ -55,61 +63,85 @@ w <- transform(
 )
 ```
 
-These tests are described in more detail in the following sections.
+Here, typical spending means the geometric mean: average the logarithms, then convert back to spending.
 
 ## One Sample t Test
 
-A one sample t-test is used to determine whether a sample of observations comes from a population with a specific mean. The observations must be continuous, independent of each other, approximately normally distributed and should not contain any outliers.
+A one-sample t test compares an average with a target.
+
+Assumptions:
+
+- The measurements are independent and numerical.
+- Their distribution is approximately normal, without extreme outliers.
 
 ### Example
 
-Is typical grocery spend (the geometric mean, tested on the log scale) different from 4,000? Because grocery spending is right-skewed, the test compares `log(grocery)` with `log(4000)`.
+The test uses logarithms because a few customers spend much more than most.
+
+Is typical grocery spending different from 4,000?
 
 ```{r ttest}
 ifr_os_t_test(log(wholesale_customers$grocery), mu = log(4000), alternative = 'all')
 ```
 
-The small two-sided p-value rejects the hypothesis that the geometric mean of grocery spending is 4,000.
+Typical grocery spending is about 4,634, significantly above the 4,000 target.
 
 ## Paired t test
 
-A paired (samples) t-test is used when you want to compare the means between two related groups of observations on some continuous dependent variable. In a paired sample test, each subject or entity is measured twice. It can be used to evaluate the effectiveness of training programs or treatments. If the dependent variable is dichotomous, use the McNemar test.
+A paired t test compares two measurements from each customer.
+
+Assumptions:
+
+- Customers are independent of one another.
+- Differences between paired numerical measurements are approximately normal, without extreme outliers.
 
 ### Examples
 
-Do the same customers spend more on groceries than on milk? Both columns are measured on the same customers, so the samples are paired, and spending is right-skewed, so the test compares logs.
+The test compares logarithms because spending is right-skewed.
+
+Is typical grocery spending lower than milk spending for the same customers?
 
 ```{r pair1}
 # Lower Tail Test
 ifr_ts_paired_ttest(w, log_grocery, log_milk, alternative = 'less')
 
+```
+
+Typical grocery spending is about 1.38 times milk spending, so the lower-tail test provides no evidence that it is lower.
+
+Compare grocery and milk spending using all alternatives.
+
+```{r pair_all}
 # Test all alternatives
 ifr_ts_paired_ttest(w, log_grocery, log_milk, alternative = 'all')
 ```
 
-The positive mean difference and small two-sided p-value show that grocery spending is higher than milk spending on the log scale.
+Typical grocery spending is about 1.38 times milk spending, a statistically significant difference.
 
 ## Two Independent Sample t Test
 
-An independent samples t-test is used to compare the means of a normally distributed continuous dependent variable for two unrelated groups. The dependent variable must be approximately normally distributed and the cases/subjects in the two groups  must be 
-different i.e. a subject in one group cannot also be a subject of the other group. It can be used to answer whether:
+An independent-samples t test compares averages for two separate groups.
 
-- average number of products produced by two machines differ significantly?
-- average salaries of graduate students differ based on gender?
+Assumptions:
+
+- Each customer belongs to one group, and customers are independent.
+- The numerical measurements are approximately normal within each group, without extreme outliers.
 
 ### Example
 
-Is typical (log-scale) grocery spend higher for retail customers than for hotel/restaurant/cafe customers? Spending is right-skewed, so the test compares `log(grocery)`.
+The test compares logarithms because spending is right-skewed.
+
+Is typical grocery spending higher for retail customers than for hotel, restaurant and cafe customers?
 
 ```{r ind}
 ifr_ts_ind_ttest(w, channel, log_grocery, alternative = 'all')
 ```
 
-The small p-value and negative mean difference (hotel/restaurant/cafe minus retail) show that typical grocery spending is higher for retail customers on the log scale.
+Typical retail grocery spending is about 4.8 times that of hotel, restaurant and cafe customers, with both mean tests finding a significant difference.
 
 ## One Sample Test of Proportion
 
-A one sample test of proportion compares the proportion in one group to a specified population proportion.
+A one-sample proportion test compares a group’s share with a target share.
 
 ### Examples
 
@@ -120,9 +152,9 @@ Is the email open rate different from 50%?
 ifr_os_prop_test(campaign_responses, opened_email, prob = 0.5)
 ```
 
-The open rate is significantly different from 50%.
+The email open rate is 67%, significantly above the 50% target.
 
-The same test can be run from the sample size and observed proportion.
+Is the email open rate different from 50% when entered as a sample size and observed rate?
 
 ```{r os_prop2}
 # Calculator
@@ -130,9 +162,13 @@ ifr_os_prop_test(nrow(campaign_responses), prob = 0.5,
                  phat = mean(campaign_responses$opened_email))
 ```
 
+The email open rate is 67%, significantly above the 50% target.
+
 ## Two Sample Test of Proportion
 
-A two sample test of proportion performs tests on the equality of proportions using large-sample statistics. It tests that a categorical variable has the same proportion within two groups or that two variables have the same proportion.
+A two-sample proportion test compares shares in two groups.
+
+It uses a large-sample approximation to assess the difference.
 
 ### Examples
 
@@ -145,21 +181,28 @@ Do new and returning customers open email at the same rate?
 ifr_ts_prop_group(campaign_responses, opened_email, segment, alternative = 'all')
 ```
 
-The test does not find a significant difference between the two segments.
+Email open rates are 68.8% for new customers and 65.8% for returning customers, a non-significant difference.
 
 #### Using Variables
 
-The same comparison can be made with two independent samples.
+Prepare separate email-open samples for new and returning customers.
 
-```{r ts_prop1}
+```{r prop_samples}
 # Using Variables
 samples <- split(campaign_responses$opened_email, campaign_responses$segment)
+```
+
+Compare email open rates using the separate samples.
+
+```{r ts_prop1}
 ifr_ts_prop_test(samples, new, returning, alternative = 'all')
 ```
 
+Email open rates are 68.8% for new customers and 65.8% for returning customers, a non-significant difference.
+
 #### Using Calculator
 
-The same test can be run from the sample sizes and proportions.
+Do new and returning customers open email at the same rate, using sample sizes and rates?
 
 ```{r ts_prop3}
 # Calculator
@@ -172,48 +215,68 @@ ifr_ts_prop_calc(
 )
 ```
 
+Email open rates are 68.8% for new customers and 65.8% for returning customers, a non-significant difference.
+
 ## One Sample Variance Test
 
-A one sample variance comparison test compares the standard deviation (variances) to a hypothesized value. It determines whether the standard deviation of a population is equal to a hypothesized value. It can be used to answer the following questions:
+A one-sample variance test compares the spread of measurements with a target.
 
-- Is the variance equal to some pre-determined threshold value?
-- Is the variance greater than some pre-determined threshold value?
-- Is the variance less than some pre-determined threshold value?
+Standard deviation measures spread; variance is its square.
+
+Assumptions:
+
+- Measurements are independent and approximately normally distributed.
 
 ### Examples
 
-Is the standard deviation of log grocery spending different from 1? Spending is right-skewed, so the test uses `log(grocery)`.
+The test uses logarithms because spending is right-skewed.
+
+Is the standard deviation of log grocery spending below 1?
 
 ```{r os_var}
 # Lower Tail Test
 ifr_os_var_test(w, log_grocery, 1, alternative = 'less')
 
+```
+
+The standard deviation of log grocery spending is about 1.12, above the target of 1, so this test provides no evidence of lower spread.
+
+Compare the spread of log grocery spending with the target using all alternatives.
+
+```{r os_var_all}
 # Test all alternatives
 ifr_os_var_test(w, log_grocery, 1, alternative = 'all')
 ```
 
-The two-sided p-value rejects a standard deviation of 1 on the log scale.
+The standard deviation of log grocery spending is about 1.12, significantly above the target of 1.
 
 ## Two Sample Variance Test
 
-A two sample variance comparison tests the equality of standard deviations (variances). It tests that the standard deviation of a continuous variable is the same within two groups or the standard deviation of two continuous variables is equal.
+A two-sample variance test compares the spread of measurements in two groups.
+
+Assumptions:
+
+- The groups are independent.
+- Measurements within each group are approximately normally distributed.
 
 ### Example
 
 #### Use Grouping Variable
 
-Do retail and hotel/restaurant/cafe customers have the same variance in log grocery spending? Use logs because spending is right-skewed.
+The test compares log spending because spending is right-skewed.
+
+Does the spread of grocery spending differ between the two customer channels?
 
 ```{r ts_var1}
 # Using Grouping Variable
 ifr_ts_var_test(w, log_grocery, group_var = channel, alternative = 'all')
 ```
 
-The variance ratio test finds a significant difference between the two channels.
+Log grocery spending varies significantly more among hotel, restaurant and cafe customers than retail customers (standard deviations 0.93 and 0.60).
 
 ## Binomial Probability Test
 
-A one sample binomial test allows us to test whether the proportion of successes on a two-level categorical dependent variable significantly differs from a hypothesized value.
+A binomial test compares an observed share with a target share for an outcome with two categories.
 
 ### Examples
 
@@ -224,9 +287,11 @@ Is the share of returning customers different from 50%?
 ifr_binom_test(campaign_responses, segment, prob = 0.5)
 ```
 
-The exact test finds that the share of returning customers differs from 50%.
+Returning customers make up 60% of the sample, significantly above 50%.
 
 #### Using Calculator
+
+Is the share of returning customers different from 50%, using the counts?
 
 ```{r binom_calc2}
 # calculator
@@ -234,23 +299,37 @@ ifr_binom_calc(nrow(campaign_responses),
                sum(campaign_responses$segment == "returning"), prob = 0.5)
 ```
 
+Returning customers make up 60% of the sample, significantly above 50%.
+
 ## ANOVA
 
-The one-way analysis of variance (ANOVA) is used to determine whether there are any statistically significant differences between the means of two or more independent (unrelated) groups. It tests the null hypothesis that samples in two or more groups are drawn from populations with the same mean values. It cannot tell you which specific groups were statistically significantly different from each other but only that at least two groups were different and can be used only for numerical data.
+Analysis of variance (ANOVA) compares averages across groups. A significant result indicates a difference somewhere among the groups.
+
+Assumptions:
+
+- Customers are independent, and the response is numerical.
+- Within each group, the response is approximately normal and group spreads are similar.
+
+Further comparisons are needed to identify which groups differ.
 
 ### Examples
 
-Does typical (log-scale) grocery spending differ by region? Use `log(grocery)` because spending is right-skewed.
+The test compares logarithms because spending is right-skewed.
+
+Does typical grocery spending differ by region?
 
 ```{r anova}
 ifr_oneway_anova(w, log_grocery, region)
 ```
 
-The test does not find a significant difference between the regions.
+Typical grocery spending is about 6,021 in Porto, 4,551 in other regions and 4,264 in Lisbon, with no statistically significant regional difference.
 
 ## Chi Square Goodness of Fit Test
-A chi-square goodness of fit test allows us to compare the observed sample distribution with an expected probability distribution.
-It tests whether the observed proportions for a categorical variable differ from hypothesized proportions. The proportion of cases expected in each group of a categorical variable may be equal or unequal. It can be applied to any univariate distribution for which you can calculate the cumulative distribution function. It is applied to binned data and the value of the chi square test depends on how the data is binned. For the chi square approximation to be valid, the sample size must be sufficiently large.
+A chi-square goodness-of-fit test compares observed shares with expected shares.
+
+Assumption:
+
+- Expected counts must be large enough for the chi-square approximation.
 
 ### Example
 
@@ -261,18 +340,22 @@ Is the channel mix evenly split between retail and hotel/restaurant/cafe custome
 ifr_chisq_gof_test(wholesale_customers, channel, c(0.5, 0.5))
 ```
 
-The observed channel mix is significantly different from an even split.
+Retail customers make up 32.3% and hotel, restaurant and cafe customers 67.7%, significantly different from an even split.
 
 #### Continuity Correction
+
+Is the customer channel mix evenly split when using a continuity correction?
 
 ```{r gof2}
 # using continuity correction
 ifr_chisq_gof_test(wholesale_customers, channel, c(0.5, 0.5), correct = TRUE)
 ```
 
+Retail customers make up 32.3% and hotel, restaurant and cafe customers 67.7%, significantly different from an even split.
+
 ## Chi Square Test of Independence
 
-A chi-square test is used when you want to test if there is a significant relationship between two nominal (categorical) variables.     
+A chi-square test of independence checks whether two categories are associated.
 
 ### Examples
 
@@ -283,33 +366,46 @@ Is customer channel associated with region?
 ifr_chisq_assoc_test(wholesale_customers, channel, region)
 ```
 
-The test does not find a significant association between channel and region.
+The retail share is 40.4% in Porto, 33.2% in other regions and 23.4% in Lisbon, with no statistically significant association between channel and region.
 
-Is channel associated with above-median grocery spending?
+Record whether each customer spends above the median on groceries.
+
+```{r high_grocery}
+w$high_grocery <- factor(w$grocery > median(w$grocery))
+```
+
+Test whether channel is associated with above-median grocery spending.
 
 ```{r chi2}
-w$high_grocery <- factor(w$grocery > median(w$grocery))
 ifr_chisq_assoc_test(w, channel, high_grocery)
 ```
 
-Channel and above-median grocery spending are significantly associated.
+Above-median grocery spending is more common among retail customers (97.2%) than hotel, restaurant and cafe customers (27.5%), a statistically significant association.
 
 ## Levene's Test
 
-Levene's test is used to determine if k samples have equal variances. It is less sensitive to departures from normality and is an alternative to Bartlett's test. This test returns Levene's robust test statistic and the two statistics proposed by Brown and Forsythe that replace the mean in Levene's formula with alternative location estimators. The first alternative replaces the mean with the median and the second alternative replaces the mean with the 10% trimmed mean.
+Levene’s test compares the spread of measurements across groups.
+
+It reports versions based on the mean, median and trimmed mean. A trimmed mean excludes the most extreme values.
+
+Assumption:
+
+- Customers are independent across and within groups.
 
 ### Examples
 
 #### Use Grouping Variable
 
-Do retail and hotel/restaurant/cafe customers have equal variance in log grocery spending? Use `log(grocery)` because spending is right-skewed.
+The test compares log spending because spending is right-skewed.
+
+Does the spread of grocery spending differ between the two customer channels?
 
 ```{r lev1}
 # Using Grouping Variable
 ifr_levene_test(w, log_grocery, group_var = channel)
 ```
 
-Levene's test finds unequal variances between the two channels.
+Log grocery spending varies significantly more among hotel, restaurant and cafe customers than retail customers (standard deviations 0.93 and 0.60).
 
 #### Three Independent Groups
 
@@ -319,31 +415,28 @@ Does the spread of log grocery spending differ across regions?
 ifr_levene_test(w, log_grocery, group_var = region)
 ```
 
-Levene's test does not find a significant difference in log-spend variances across the regions.
+Log grocery spending varies most in other regions (standard deviation 1.15), followed by Lisbon (1.07) and Porto (0.90), with no statistically significant difference.
 
 ## Cochran's Q Test
-Cochran's Q test is an extension to the McNemar test for related samples that provides a method for testing for differences between three or more matched sets of frequencies or proportions. It is a procedure for testing if the proportions of 3 or more dichotomous variables are equal in some population. These outcome variables have been measured on the same people or other statistical units.
+Cochran’s Q test compares response rates for three or more campaigns measured on the same customers.
 
 ### Example
 
-Did the three campaigns get the same response rate? The campaigns in `campaign_responses` were measured on the same customers.
+The same customers were measured for each campaign.
+
+Did the three campaigns get the same response rate?
 
 ```{r cochran}
 ifr_cochran_qtest(campaign_responses, promo_1, promo_2, promo_3)
 ```
 
-The test does not find a significant difference between the three response rates.
+Response rates range from 38% to 41%, with no statistically significant difference among campaigns.
 
 ## McNemar Test
 
-The McNemar test is a nonparametric test created by Quinn McNemar and first published in **Psychometrika** in 1947.
-It is similar to a paired t test but applied to a dichotomous dependent variable. It is used to test if a statistically
-significant change in proportions has occurred on a dichotomous trait at two time points on the same population. It can
-be used to answer whether:
+The McNemar test compares two yes-or-no outcomes measured for the same customers.
 
-- two products are equally appealing?
-- proportion of success vs failure significantly change after treatment?
-- proportion of voters significantly change prior to and following a significant political development?
+For example, it can compare purchases before and after a promotion.
 
 ### Examples
 
@@ -353,23 +446,33 @@ Did the promotion change the proportion of customers who bought?
 ifr_mcnemar_test(campaign_responses, bought_before, bought_after)
 ```
 
-The test finds a significant change in the proportion of customers who bought.
+The purchase rate rose from 28% to 53%, a statistically significant increase.
 
-The same test can be run from a table.
+Did the promotion change the purchase rate, using a table of paired outcomes?
 
 ```{r mc1}
 ifr_mcnemar_test(table(campaign_responses[c("bought_before", "bought_after")]))
 ```
 
-Perform the above test using a matrix as input.
+The purchase rate rose from 28% to 53%, a statistically significant increase.
+
+Did the promotion change the purchase rate, using a matrix of paired outcomes?
 
 ```{r mc2}
 ifr_mcnemar_test(matrix(table(campaign_responses[c("bought_before", "bought_after")]), nrow = 2))
 ```
 
+The purchase rate rose from 28% to 53%, a statistically significant increase.
+
 ## Runs Test for Randomness
 
-Runs Test can be used to decide if a data set is from a random process. It tests whether observations of a sequence are serially independent i.e. whether they occur in a random order by counting how many runs there are above and below a threshold. A run is a sequence of consecutive observations on the same side of the threshold: here, days above the 72-order target or days not above it. The number of observations in the sequence is the length of the run.  By default, the median is used as the threshold.  A small number of runs indicates positive serial correlation; a large number indicates negative serial correlation.
+A runs test checks whether a sequence follows a random order around a threshold.
+
+A run is a sequence of consecutive values on the same side of the threshold.
+
+Here the threshold is 72 orders; runs group consecutive days above or at or below that target.
+
+The test uses the median by default. Fewer or more runs than expected can indicate a non-random sequence.
 
 ### Examples
 
@@ -379,17 +482,45 @@ Are daily orders random around the 72-order target?
 # basic example
 ifr_runs_test(campaign_responses, daily_orders, threshold = 72)
 
+```
+
+Daily orders form 21 runs around the 72-order target, far fewer than the expected 100.75, a statistically significant departure from random ordering.
+
+Check random ordering after excluding days with exactly 72 orders.
+
+```{r runs_drop}
 # drop values equal to threshold
 ifr_runs_test(campaign_responses, daily_orders, drop = TRUE, threshold = 72)
 
+```
+
+After days with exactly 72 orders are excluded, daily orders form 21 runs against about 99.38 expected, a statistically significant departure from random ordering.
+
+Check random ordering after recording whether each day exceeds 72 orders.
+
+```{r runs_split}
 # recode data in binary format
 ifr_runs_test(campaign_responses, daily_orders, split = TRUE, threshold = 72)
 
+```
+
+The binary sequence around the 72-order target has 21 runs against 100.75 expected, a statistically significant departure from random ordering.
+
+Check random ordering using mean daily orders as the threshold.
+
+```{r runs_mean}
 # use mean as threshold
 ifr_runs_test(campaign_responses, daily_orders, mean = TRUE)
 
+```
+
+Around the mean of 72.4 orders, daily orders form 21 runs against 100.75 expected, a statistically significant departure from random ordering.
+
+Check random ordering using the recorded above-target sequence.
+
+```{r runs_binary}
 # use the pre-coded above/below-target sequence
 ifr_runs_test(campaign_responses, above_target, threshold = 0)
 ```
 
-The small p-value indicates serial dependence in daily orders.
+The recorded above-target sequence has 21 runs against 100.75 expected, a statistically significant departure from random ordering around the 72-order target.

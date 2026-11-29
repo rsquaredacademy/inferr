@@ -15,10 +15,10 @@ status](https://app.codecov.io/gh/rsquaredacademy/inferr/branch/master/graph/bad
 
 ## Overview
 
-inferr builds upon the statistical tests provided in **stats**, provides
-additional and flexible input options and more detailed and structured
-test results. As of version 0.3, **inferr** includes a select set of
-parametric and non-parametric statistical tests which are listed below:
+**inferr** extends the tests in **stats** with more input options and
+structured results.
+
+It includes the following tests:
 
 - One Sample t Test
 - Paired Sample t Test
@@ -38,10 +38,16 @@ parametric and non-parametric statistical tests which are listed below:
 
 ## Installation
 
+Install the released version from CRAN.
+
 ``` r
 # install inferr from CRAN
 install.packages("inferr")
+```
 
+Install the development version from GitHub.
+
+``` r
 # the development version from github
 # install.packages("devtools")
 devtools::install_github("rsquaredacademy/inferr")
@@ -54,14 +60,26 @@ devtools::install_github("rsquaredacademy/inferr")
 
 ## Usage
 
-The examples use `wholesale_customers` (UCI, CC BY 4.0) and the
-simulated `campaign_responses`.
+The examples use `wholesale_customers` (UCI, CC BY 4.0) and simulated
+campaign data for an online store.
+
+Here, typical spending means the geometric mean: average the logarithms,
+then convert back to spending.
 
 #### One Sample t Test
+
+Load inferr to use the tests and example data.
+
+Prepare log grocery spending for the examples.
 
 ``` r
 w <- transform(wholesale_customers, log_grocery = log(grocery))
 ```
+
+The test uses logarithms because a few customers spend much more than
+most.
+
+Is typical grocery spending different from 4,000?
 
 ``` r
 # Is typical grocery spend (the geometric mean) different from 4,000?
@@ -86,7 +104,14 @@ ifr_os_t_test(log(wholesale_customers$grocery), mu = log(4000))
 #> --------------------------------------------------------------------------------
 ```
 
+Typical grocery spending is about 4,634, significantly above the 4,000
+target.
+
 #### ANOVA
+
+The test compares logarithms because spending is right-skewed.
+
+Does typical grocery spending differ by region?
 
 ``` r
 # Does typical (log-scale) grocery spending differ by region? Use logs because spending is right-skewed.
@@ -114,7 +139,13 @@ ifr_oneway_anova(w, log_grocery, region)
 #> Root MSE      = 1.1148    Adj R-squared = 0.0025
 ```
 
+Typical grocery spending is about 6,021 in Porto, 4,551 in other regions
+and 4,264 in Lisbon, with no statistically significant regional
+difference.
+
 #### Chi Square Test of Independence
+
+Is customer channel associated with region?
 
 ``` r
 # Is customer channel associated with region?
@@ -131,7 +162,16 @@ ifr_chisq_assoc_test(wholesale_customers, channel, region)
 #> ----------------------------------------------------
 ```
 
+The retail share is 40.4% in Porto, 33.2% in other regions and 23.4% in
+Lisbon, with no statistically significant association between channel
+and region.
+
 #### Levene’s Test
+
+The test compares log spending because spending is right-skewed.
+
+Does grocery spending spread differ between retail and hotel, restaurant
+and cafe customers?
 
 ``` r
 # Do retail and hotel/restaurant/cafe customers have equal variance in log grocery spending?
@@ -155,7 +195,13 @@ ifr_levene_test(w, log_grocery, group_var = channel)
 #> --------------------------------------------------------------------------
 ```
 
+Log grocery spending varies significantly more among hotel, restaurant
+and cafe customers than retail customers (standard deviations 0.93 and
+0.60).
+
 #### Cochran’s Q Test
+
+Did the three campaigns get the same response rate?
 
 ``` r
 # Did the three campaigns get the same response rate?
@@ -169,7 +215,12 @@ ifr_cochran_qtest(campaign_responses, promo_1, promo_2, promo_3)
 #> ----------------------------------
 ```
 
+Response rates range from 38% to 41%, with no statistically significant
+difference among campaigns.
+
 #### McNemar Test
+
+Did the promotion change the proportion of customers who bought?
 
 ``` r
 # Did the promotion change the proportion of customers who bought?
@@ -209,17 +260,22 @@ ifr_mcnemar_test(campaign_responses, bought_before, bought_after)
 #> ----------------------
 ```
 
+The purchase rate rose from 28% to 53%, a statistically significant
+increase.
+
 ## Getting Help
 
-If you encounter a bug, please file a minimal reproducible example using
-[reprex](https://reprex.tidyverse.org/index.html) on github. For
-questions and clarifications, ask on Stack Overflow with the `r` tag.
+For a bug, file a minimal example that reproduces it using
+[reprex](https://reprex.tidyverse.org/index.html) on GitHub.
+
+For questions, use Stack Overflow with the `r` tag.
 
 ## Code of Conduct
 
-Please note that the inferr project is released with a [Contributor Code
-of Conduct](https://inferr.rsquaredacademy.com/CODE_OF_CONDUCT.html). By
-contributing to this project, you agree to abide by its terms.
+The inferr project follows a [Contributor Code of
+Conduct](https://inferr.rsquaredacademy.com/CODE_OF_CONDUCT.html).
+
+By contributing, you agree to its terms.
 
 <div data-rsa-signup="" data-site="inferr.rsquaredacademy.com"
 data-privacy-url="https://www.rsquaredacademy.com/privacy-policy.html">
